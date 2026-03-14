@@ -7,9 +7,11 @@ let selectedRange = null;
 let selectedSwatchIndex = -1;
 let currentImageIndex = 0;
 
+// Data for home range tiles and palette swatch tiles
 let rangeTiles = [];
 let swatchTiles = [];
 
+// Animation start time and transition duration
 let animStart = 0;
 const ANIM_DURATION = 260;
 
@@ -27,6 +29,7 @@ const RANGE_LABEL = {
   brown: "Brown"
 };
 
+// Representative interface colour for each category
 const RANGE_COLORS = {
   red: [255, 70, 70],
   yellow: [255, 220, 60],
@@ -39,6 +42,8 @@ const RANGE_COLORS = {
   brown: [160, 110, 70]
 };
 
+// Archive data: stores colour values, images, and text metadata by range
+// AI use: ChatGPT helped organise and describe this nested archive data structure.
 const ARCHIVE = {
   red: [
     { rgb:[188,26,16], images:["15.png"], meta:{ name:"Lang Yati · Kobeth", worlds:4, year:2025, desc:"A dragonfolk sailor capable of splitting their own body." }},
@@ -86,6 +91,8 @@ const ARCHIVE = {
 };
 
 function preload() {
+  // Preload image JSON data returned from the server
+  // Reference: https://thecodingtrain.com/tracks/p5js-2.0/p5js-2.0/loading-data
   imagesData = loadJSON("/api/images");
 }
 
@@ -93,11 +100,16 @@ function setup() {
   createCanvas(windowWidth, windowHeight);
   textFont("sans-serif");
 
+  // Convert JSON to an array if needed for later iteration
   if (!Array.isArray(imagesData)) imagesData = Object.values(imagesData);
 
+  // Create the loaded image cache and count finished image loads
   loadedImages = new Array(imagesData.length);
   let loadedCount = 0;
 
+  // Load images one by one, and only draw the interface after all finish loading
+  // Reference: https://stackoverflow.com/questions/76263428/load-images-taken-from-preloaded-json-in-p5-js
+  // AI use: ChatGPT helped describe the image preloading loop and completion-check logic.
   for (let i = 0; i < imagesData.length; i++) {
     loadedImages[i] = loadImage(imagesData[i].path, () => {
       loadedCount++;
@@ -116,6 +128,7 @@ function windowResized() {
 }
 
 function draw() {
+  // Show a loading message until all assets finish loading
   if (!loadingDone) {
     background(0);
     fill(255);
@@ -125,6 +138,7 @@ function draw() {
     return;
   }
 
+  // Render different pages according to the current state
   if (state === "HOME") {
     background(0);
     drawHome();
@@ -136,6 +150,7 @@ function draw() {
 }
 
 function buildHomeTiles() {
+  // Build positions and sizes for the 3×3 colour tiles on the home page
   rangeTiles = [];
 
   const rightX = width * 0.62;
@@ -188,8 +203,11 @@ function drawHome() {
     "This website archives original character designs created by the artist over the past five years. " +
     "The main setting is a Japanese-style RPG fantasy world, with multiple derivative timelines and narrative branches.";
 
+  // Wrap the paragraph text before drawing it
+  // Reference: https://stackoverflow.com/questions/2936112/text-wrap-in-a-canvas-element
   text(wrapTextToWidth(body, leftMaxW), leftX, top + 110);
 
+  // Draw the 3×3 colour tiles, with fill and label on hover
   for (const t of rangeTiles) {
     const hovered = hitRect(mouseX, mouseY, t);
     const col = RANGE_COLORS[t.key];
@@ -213,6 +231,7 @@ function drawHome() {
 }
 
 function buildSwatchTiles() {
+  // Build the rectangular positions for each entry on the palette page
   swatchTiles = [];
   if (!selectedRange) return;
 
@@ -245,6 +264,7 @@ function buildSwatchTiles() {
 }
 
 function drawPalette() {
+  // Draw the palette page: title, back button, and entry list
   background(0);
 
   const hx = width * 0.10;
@@ -265,6 +285,7 @@ function drawPalette() {
 
   const swatches = ARCHIVE[selectedRange] || [];
 
+  // Draw each swatch entry, including colour chip, name, and image count
   for (const t0 of swatchTiles) {
     const sw = swatches[t0.i];
     const hovered = hitRect(mouseX, mouseY, t0);
@@ -358,6 +379,7 @@ function hitBackButtonBlack(px, py) {
 }
 
 function enterGallery(swatchIndex) {
+  // Enter the gallery page and reset to the first image of that entry
   selectedSwatchIndex = swatchIndex;
   currentImageIndex = 0;
   animStart = millis();
@@ -365,8 +387,11 @@ function enterGallery(swatchIndex) {
 }
 
 function drawGallery() {
+  // Draw the gallery page: left image, right text, and entry animation
   background(255);
 
+  // Use an easing function to slide in the left and right content
+  // AI use: ChatGPT helped identify and describe the easing-based transition logic.
   const t = easeOutCubic(constrain((millis() - animStart) / ANIM_DURATION, 0, 1));
 
   const marginX = width * 0.07;
@@ -396,6 +421,8 @@ function drawGallery() {
   const file = images[currentImageIndex];
   const img = file ? findLoadedImage(file) : null;
 
+  // Scale the image proportionally so it fits fully inside the left display area
+  // Reference: https://github.com/ben-tiki/p5js-sketch-gallery
   if (img) {
     const fit = fitRect(img.width, img.height, leftW, contentH);
     const dx = leftX + (leftW - fit.w) / 2;
@@ -434,6 +461,8 @@ function drawGallery() {
   textLeading(20);
   text(wrapTextToWidth(meta.desc || "", rightW), tx, ty + 178);
 
+  // Show browsing hint at the bottom: arrow keys or mouse wheel to switch images
+  // Reference: https://www.w3schools.com/howto/howto_js_slideshow.asp
   fill(0, 120);
   textSize(12);
   const total = Math.max(1, images.length);
@@ -441,6 +470,7 @@ function drawGallery() {
 }
 
 function mousePressed() {
+  // Handle mouse clicks: choose category on HOME, entry on PALETTE, or back on GALLERY
   if (!loadingDone) return;
 
   if (state === "HOME") {
@@ -480,12 +510,15 @@ function mousePressed() {
 }
 
 function keyPressed() {
+  // Use left and right arrow keys to change images in the gallery page
   if (state !== "GALLERY") return;
   if (keyCode === RIGHT_ARROW) nextImage();
   if (keyCode === LEFT_ARROW) prevImage();
 }
 
 function mouseWheel(e) {
+  // Use the mouse wheel to switch images in the gallery page
+  // Reference: https://www.w3schools.com/howto/howto_js_slideshow.asp
   if (state !== "GALLERY") return;
   if (e.delta > 0) nextImage();
   else prevImage();
@@ -493,6 +526,8 @@ function mouseWheel(e) {
 }
 
 function nextImage() {
+  // Move to the next image and loop back to the first one at the end
+  // Reference: https://www.w3schools.com/howto/howto_js_slideshow.asp
   const sw = (ARCHIVE[selectedRange] || [])[selectedSwatchIndex];
   const imgs = sw?.images || [];
   if (imgs.length === 0) return;
@@ -501,6 +536,8 @@ function nextImage() {
 }
 
 function prevImage() {
+  // Move to the previous image and loop to the last one when needed
+  // Reference: https://www.w3schools.com/howto/howto_js_slideshow.asp
   const sw = (ARCHIVE[selectedRange] || [])[selectedSwatchIndex];
   const imgs = sw?.images || [];
   if (imgs.length === 0) return;
@@ -535,6 +572,7 @@ function hitBackButtonWhite(px, py) {
 }
 
 function hitRect(px, py, r) {
+  // Generic rectangle hit test: check whether a point is inside a rectangle
   return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
 }
 
@@ -543,11 +581,15 @@ function easeOutCubic(x) {
 }
 
 function fitRect(srcW, srcH, boxW, boxH) {
+  // Scale an image proportionally so it fits inside the target box
+  // Reference: https://github.com/ben-tiki/p5js-sketch-gallery
   const r = min(boxW / srcW, boxH / srcH);
   return { w: srcW * r, h: srcH * r };
 }
 
 function findLoadedImage(filename) {
+  // Find the corresponding loaded image object by matching the filename
+  // Reference: https://stackoverflow.com/questions/76263428/load-images-taken-from-preloaded-json-in-p5-js
   const target = (filename || "").toLowerCase();
   for (let i = 0; i < imagesData.length; i++) {
     const fn = (imagesData[i].filename || "").toLowerCase();
@@ -557,6 +599,9 @@ function findLoadedImage(filename) {
 }
 
 function wrapTextToWidth(str, maxW) {
+  // Manually wrap text to a maximum width and return a multi-line string
+  // Reference: https://stackoverflow.com/questions/2936112/text-wrap-in-a-canvas-element
+  // AI use: ChatGPT helped explain this text-wrapping utility based on textWidth().
   const words = (str || "").split(" ");
   let line = "";
   let out = "";
